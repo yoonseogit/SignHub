@@ -1,0 +1,90 @@
+{
+  "realm": "signhub",
+  "displayName": "SignHub",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "resetPasswordAllowed": false,
+  "rememberMe": false,
+  "loginWithEmailAllowed": false,
+  "internationalizationEnabled": true,
+  "supportedLocales": ["ko", "en"],
+  "defaultLocale": "ko",
+  "accessTokenLifespan": 300,
+  "ssoSessionIdleTimeout": 1800,
+  "ssoSessionMaxLifespan": 36000,
+  "users": [
+    {
+      "username": "student",
+      "enabled": true,
+      "email": "student@signhub.local",
+      "emailVerified": true,
+      "firstName": "Signhub",
+      "lastName": "Student",
+      "requiredActions": [],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${SIGNHUB_TEST_USER_PASSWORD}",
+          "temporary": false
+        }
+      ]
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "sign-service",
+      "name": "SignHub 서비스 A (전자서명)",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${SIGN_CLIENT_SECRET}",
+      "rootUrl": "http://localhost:5001",
+      "baseUrl": "/",
+      "redirectUris": ["http://localhost:5001/callback"],
+      "webOrigins": [],
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "frontchannelLogout": false,
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:5001/logged-out",
+        "backchannel.logout.url": "http://service-a:5001/backchannel-logout",
+        "backchannel.logout.session.required": "true",
+        "backchannel.logout.revoke.offline.tokens": "false",
+        "oauth2.device.authorization.grant.enabled": "false",
+        "oidc.ciba.grant.enabled": "false"
+      }
+    },
+    {
+      "clientId": "verify-service",
+      "name": "SignHub 서비스 B (서명 검증)",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${VERIFY_CLIENT_SECRET}",
+      "rootUrl": "http://localhost:5002",
+      "baseUrl": "/",
+      "redirectUris": ["http://localhost:5002/callback"],
+      "webOrigins": [],
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "frontchannelLogout": false,
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:5002/logged-out",
+        "backchannel.logout.url": "http://service-b:5002/backchannel-logout",
+        "backchannel.logout.session.required": "true",
+        "backchannel.logout.revoke.offline.tokens": "false",
+        "oauth2.device.authorization.grant.enabled": "false",
+        "oidc.ciba.grant.enabled": "false"
+      }
+    }
+  ]
+}

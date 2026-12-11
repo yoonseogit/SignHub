@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card">
+  <h1>전자서명 검증</h1>
+  <p class="lead">문서와 전자서명 파일을 업로드하세요.</p>
+
+  {% if error %}
+  <div class="alert alert-error" role="alert"><span aria-hidden="true">✕</span> 오류: {{ error }}</div>
+  {% endif %}
+
+  <form method="post" action="{{ url_for('verify') }}" enctype="multipart/form-data" class="form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="field">
+      <label for="document">문서 파일</label>
+      <input type="file" id="document" name="document" required aria-describedby="document-help">
+      <small id="document-help">최대 10MB</small>
+    </div>
+    <div class="field">
+      <label for="signature">전자서명 파일</label>
+      <input type="file" id="signature" name="signature" required aria-describedby="signature-help">
+      <small id="signature-help">서비스 A에서 받은 signature.sig (256바이트)</small>
+    </div>
+    <button type="submit" class="btn btn-primary">전자서명 검증</button>
+  </form>
+
+  {% if result %}
+  <div class="result" role="status" aria-live="polite">
+    <h2>검증 결과</h2>
+    {% if result == "success" %}
+    <p class="alert alert-success"><span aria-hidden="true">✓</span> <strong>검증 성공</strong> — 서비스의 공개키와 문서의 전자서명이 일치합니다.</p>
+    {% else %}
+    <p class="alert alert-error"><span aria-hidden="true">✕</span> <strong>검증 실패</strong> — 문서 또는 서명이 변경되었거나 일치하지 않습니다.</p>
+    {% endif %}
+  </div>
+  {% endif %}
+</section>
+
+<p class="links"><a href="{{ other_service_url }}/">{{ service.other_label }}</a></p>
+{% endblock %}

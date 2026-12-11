@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}SignHub | {{ service.label }}{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><strong>SignHub</strong> <span class="divider">|</span> {{ service.label }}</div>
+    {% if auth %}
+    <form method="post" action="{{ url_for('logout') }}" class="logout-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button type="submit" class="btn btn-secondary">로그아웃</button>
+    </form>
+    {% endif %}
+  </header>
+  {% if auth %}
+  <div class="userbar">
+    로그인 사용자: <strong>{{ auth.username }}</strong>
+    <span class="badge" aria-label="인증 완료">✓ 인증 완료</span>
+  </div>
+  {% endif %}
+  <main class="container">
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

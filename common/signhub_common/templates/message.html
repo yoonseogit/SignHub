@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}SignHub | {{ title }}{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>{{ title }}</h1>
+  <p>{{ message }}</p>
+  <p class="links">
+    {% if login_link %}<a href="{{ url_for('login') }}">로그인하기</a>{% else %}<a href="{{ url_for('index') }}">처음 화면으로</a>{% endif %}
+  </p>
+</section>
+{% endblock %}

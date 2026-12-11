@@ -1,0 +1,117 @@
+/* SignHub 공통 스타일 — 순수 CSS, 외부 리소스 없음 */
+:root {
+  --accent: #2456c9;
+  --accent-dark: #1b419a;
+  --text: #1d2330;
+  --muted: #5b6475;
+  --border: #d9dee8;
+  --bg: #f4f6fa;
+  --card: #ffffff;
+  --success-bg: #e7f6ec;
+  --success-text: #17663a;
+  --error-bg: #fdecec;
+  --error-text: #a31b1b;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+  color: var(--text);
+  background: var(--bg);
+  line-height: 1.6;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 1.25rem;
+  background: var(--accent);
+  color: #fff;
+}
+.brand { font-size: 1.1rem; }
+.divider { opacity: 0.6; margin: 0 0.35rem; }
+.logout-form { margin: 0; }
+
+.userbar {
+  padding: 0.6rem 1.25rem;
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
+  font-size: 0.95rem;
+}
+.badge {
+  display: inline-block;
+  margin-left: 0.5rem;
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  background: var(--success-bg);
+  color: var(--success-text);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.container {
+  width: 100%;
+  max-width: 640px;
+  margin: 2rem auto;
+  padding: 0 1rem;
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 1.5rem;
+}
+.card h1 { margin: 0 0 0.25rem; font-size: 1.4rem; }
+.card h2 { font-size: 1.1rem; margin: 1.5rem 0 0.5rem; }
+.lead { margin: 0 0 1.25rem; color: var(--muted); }
+.note { margin: 1rem 0 0; color: var(--muted); font-size: 0.9rem; }
+
+.form { display: flex; flex-direction: column; gap: 1rem; }
+.field { display: flex; flex-direction: column; gap: 0.3rem; }
+.field label { font-weight: 600; }
+.field small { color: var(--muted); }
+input[type="file"] {
+  padding: 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: #fafbfd;
+  max-width: 100%;
+}
+
+.btn {
+  cursor: pointer;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 0.55rem 1rem;
+  font-size: 0.95rem;
+  font-family: inherit;
+}
+.btn-primary { background: var(--accent); color: #fff; align-self: flex-start; }
+.btn-primary:hover { background: var(--accent-dark); }
+.btn-secondary { background: #fff; color: var(--accent); border-color: #fff; }
+.btn-secondary:hover { background: #eef2fb; }
+.btn:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid #f0b429; outline-offset: 2px; }
+
+.alert {
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem;
+  border-radius: 6px;
+  border: 1px solid transparent;
+}
+.alert-success { background: var(--success-bg); color: var(--success-text); border-color: #9fd8b4; }
+.alert-error { background: var(--error-bg); color: var(--error-text); border-color: #f0a8a8; }
+
+.links { margin: 1.25rem 0 0; }
+a { color: var(--accent); }
+code { background: #eef1f6; padding: 0 0.3rem; border-radius: 4px; }
+
+@media (max-width: 480px) {
+  .topbar { flex-wrap: wrap; }
+  .card { padding: 1rem; }
+  .btn-primary { align-self: stretch; }
+}

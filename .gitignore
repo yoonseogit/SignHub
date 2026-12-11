@@ -1,0 +1,15 @@
+# 비밀값 및 생성된 키 (절대 커밋하지 않음)
+.env
+keys/*.pem
+keys/*.key
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+
+# OS / 편집기
+.DS_Store
+.idea/
+.vscode/
