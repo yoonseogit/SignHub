@@ -69,7 +69,7 @@ $ .venv/bin/python -m pytest -q
 | T05-역방향 | B 로그인 → A(SSO) → **B에서** 로그아웃 → A의 이전 쿠키와 이전 CSRF 토큰으로 `/sign` POST | A 로그 `세션 1개 제거`, `/sign` 응답 **401** | PASS | 서버 로그 |
 | T06 | 새 브라우저 세션에서 B 접근 | Google Chrome **시크릿 창**으로 http://localhost:5002 접속 → Keycloak 로그인 화면(`client_id=verify-service`). 쿠키 없는 HTTP 클라이언트로도 A·B 모두 로그인 폼으로 이동 확인 | PASS | `07-new-session.jpg` |
 | T07 | 쿠키 없이 `/sign`, `/verify` POST | 각각 401 | PASS | — |
-| T08 | A에서 문서 서명 | 200, `application/octet-stream`, `attachment; filename="signature.sig"`, 256바이트. 실제 폼 제출도 200(로그 `서명 생성`) | PASS (아래 참고) | `08-sign-request.jpg` |
+| T08 | A에서 문서 서명 | 200, `application/octet-stream`, `attachment; filename="signature.sig"`, 256바이트. 사용자가 일반 Chrome에서 직접 파일을 골라 서명 → 다운로드 목록에 `signature.sig 256B · 완료`, Finder 정보 256바이트 | PASS | `08-sign-download.png`, `08-sign-download-size.png`, `08-sign-request.jpg` |
 | T09 | B에 원본 문서 + 서명 제출 | "✓ 검증 성공 — 서비스의 공개키와 문서의 전자서명이 일치합니다." | PASS | `09-valid.jpg` |
 | T10 | 문서 첫 바이트 변조 + 원래 서명 | "✕ 검증 실패 — 문서 또는 서명이 변경되었거나 일치하지 않습니다." (HTTP 200) | PASS | `10-invalid.jpg` |
 | T11 | 서명 101번째 바이트 변조 + 원본 문서 | "✕ 검증 실패" (HTTP 200) | PASS | `11-invalid-signature.jpg` |
@@ -80,7 +80,7 @@ $ .venv/bin/python -m pytest -q
 
 - T08은 이후 A의 실제 `<form>`에 `sample.txt`를 넣고 제출하는 것도 확인했습니다(`08-sign-request.jpg`, 서버 200).
 
-서버 쪽 처리 경로는 사용자가 직접 파일을 고를 때와 같습니다. 다만 내장 브라우저는 받은 파일을 디스크에 저장하지 않아서, **"다운로드 목록에 `signature.sig` 저장" 화면은 캡처하지 못했습니다(NOT RUN)**. 아래 수동 검증 절차로 확인이 필요합니다.
+서버 쪽 처리 경로는 사용자가 직접 파일을 고를 때와 같습니다. 실제 다운로드는 사용자가 일반 Chrome에서 직접 확인했습니다(`08-sign-download.png`: 다운로드 목록 `signature.sig 256B · 완료`, `08-sign-download-size.png`: Finder 정보 256바이트).
 
 ### 추가 실제 환경 검사
 
@@ -104,19 +104,21 @@ $ .venv/bin/python -m pytest -q
 | `05-logout.jpg` | 로그아웃 완료 화면 | 있음 |
 | `06-relogin.jpg` | 로그아웃 후 B 재접근 시 로그인 요구 | 있음 |
 | `07-new-session.jpg` | Chrome 시크릿 창에서 B 접근 시 로그인 요구 | 있음 |
-| `08-sign-request.jpg` | 문서(`sample.txt`)를 고른 서명 폼 (제출 결과 200) | 있음 — 다운로드 목록 화면은 없음 |
+| `08-sign-request.jpg` | 문서(`sample.txt`)를 고른 서명 폼 (제출 결과 200) | 있음 |
+| `08-sign-download.png` | 일반 Chrome 다운로드 목록의 `signature.sig` (256B, 완료) — 사용자 직접 캡처 | 있음 |
+| `08-sign-download-size.png` | Finder 정보: `signature.sig` 256바이트 — 사용자 직접 캡처 | 있음 |
 | `09-valid.jpg` | 검증 성공 | 있음 |
 | `10-invalid.jpg` | 변조 문서 검증 실패 | 있음 |
 | `11-invalid-signature.jpg` | 변조 서명 검증 실패 | 있음 |
 
 정지 화면만으로는 "추가 로그인 없음"을 완전히 보여주기 어려우므로, 발표용으로는 T02→T03을 연속 화면 녹화하는 것을 권장합니다.
 
-## 4. 사용자 수동 검증 절차 (미실행 항목)
+## 4. 사용자 수동 검증
 
-일반 Chrome에서 직접 진행하세요.
-
-1. **다운로드 확인 (T08)**: 서비스 A에서 실제 파일을 골라 "전자서명 생성 및 다운로드" → 다운로드 목록에 `signature.sig`(256바이트)가 생기는지 확인하고 캡처.
-2. **파일 선택 UI (T09~T11)**: 받은 `signature.sig`와 원본·수정본 문서를 B에서 직접 골라 검증 결과 확인.
+| 항목 | 결과 |
+|---|---|
+| 일반 Chrome에서 실제 파일 선택 → 서명 → `signature.sig` 다운로드 (T08) | PASS — 사용자 직접 확인 (`08-sign-download.png`, `08-sign-download-size.png`) |
+| B에서 파일 선택 UI로 검증 (T09~T11) | 서버 처리는 PASS(위 표). 파일 선택 대화상자로 직접 고르는 조작은 별도 기록 없음 |
 
 ## 5. 발견한 제한 사항
 
