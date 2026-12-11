@@ -13,7 +13,7 @@
 | 앱 베이스 이미지 | `python:3.12.16-slim` |
 | Python 패키지 | Flask 3.1.3, Werkzeug 3.1.9, Authlib 1.9.11, joserfc 1.8.0, cryptography 51.0.1, requests 2.34.2 |
 | 테스트 도구 | pytest 9.2.0 (호스트 Python 3.12 venv) |
-| 브라우저 | Claude 데스크톱 앱 내장 브라우저 (Chromium 계열) |
+| 브라우저 | Claude 데스크톱 앱 내장 브라우저 (Chromium 계열), Google Chrome 시크릿 창(T06) |
 
 ## 1. 자동 테스트 (pytest)
 
@@ -61,15 +61,15 @@ $ .venv/bin/python -m pytest -q
 
 | ID | 절차 | 관찰 결과 | 결과 | 증거 |
 |---|---|---|---|---|
-| T01 | 내장 브라우저(이전 쿠키 없음)에서 A 접속 | Keycloak "계정에 로그인" 한국어 화면, URL에 `code_challenge_method=S256` | PASS | (같은 화면) `06-relogin.jpg` |
+| T01 | 내장 브라우저(이전 쿠키 없음)에서 A 접속 | Keycloak "계정에 로그인" 한국어 화면, URL에 `code_challenge_method=S256` | PASS | `02-login.jpg` (로그아웃 후 다시 캡처한 같은 화면) |
 | T02 | student로 로그인 | A 화면, "로그인 사용자: student ✓ 인증 완료" | PASS | `03-sign-authenticated.jpg` |
 | T03 | 같은 브라우저에서 "서명 검증 서비스로 이동" 클릭 | ID/PW 입력 없이 B 화면. B 로그: `/` → `/login` → `/callback` → `/` (약 50ms) | PASS | `04-verify-sso.jpg` |
 | T04 | A·B 모두 로그인 상태에서 A 로그아웃 후 A 재접근 | `/logged-out` 완료 화면 → A 접속 시 Keycloak 로그인 화면 | PASS | `05-logout.jpg` |
 | T05 | 같은 로그아웃 직후, 재로그인 없이 B 재접근 | B 로그 `backchannel logout 처리: 세션 1개 제거` → B 접속 시 Keycloak 로그인 화면 | PASS | `06-relogin.jpg` |
 | T05-역방향 | B 로그인 → A(SSO) → **B에서** 로그아웃 → A의 이전 쿠키와 이전 CSRF 토큰으로 `/sign` POST | A 로그 `세션 1개 제거`, `/sign` 응답 **401** | PASS | 서버 로그 |
-| T06 | 새 브라우저 세션에서 B 접근 | **대체 검증**: 쿠키 없는 새 HTTP 클라이언트(requests)로 A·B 접속 → 둘 다 Keycloak 로그인 폼으로 이동. 내장 브라우저에서는 시크릿 창을 열 수 없어 브라우저 시크릿 창 검증은 하지 않음 | PASS(HTTP 대체) / 브라우저 NOT RUN | — |
+| T06 | 새 브라우저 세션에서 B 접근 | Google Chrome **시크릿 창**으로 http://localhost:5002 접속 → Keycloak 로그인 화면(`client_id=verify-service`). 쿠키 없는 HTTP 클라이언트로도 A·B 모두 로그인 폼으로 이동 확인 | PASS | `07-new-session.jpg` |
 | T07 | 쿠키 없이 `/sign`, `/verify` POST | 각각 401 | PASS | — |
-| T08 | A에서 문서 서명 | 200, `application/octet-stream`, `attachment; filename="signature.sig"`, 256바이트 | PASS (아래 참고) | — |
+| T08 | A에서 문서 서명 | 200, `application/octet-stream`, `attachment; filename="signature.sig"`, 256바이트. 실제 폼 제출도 200(로그 `서명 생성`) | PASS (아래 참고) | `08-sign-request.jpg` |
 | T09 | B에 원본 문서 + 서명 제출 | "✓ 검증 성공 — 서비스의 공개키와 문서의 전자서명이 일치합니다." | PASS | `09-valid.jpg` |
 | T10 | 문서 첫 바이트 변조 + 원래 서명 | "✕ 검증 실패 — 문서 또는 서명이 변경되었거나 일치하지 않습니다." (HTTP 200) | PASS | `10-invalid.jpg` |
 | T11 | 서명 101번째 바이트 변조 + 원본 문서 | "✕ 검증 실패" (HTTP 200) | PASS | `11-invalid-signature.jpg` |
@@ -78,7 +78,9 @@ $ .venv/bin/python -m pytest -q
 - T08: 같은 세션 쿠키와 페이지의 CSRF 토큰으로 `/sign`에 multipart POST를 보냈습니다.
 - T09~T11: B의 실제 `<form>`의 파일 입력에 파일을 넣고 폼을 제출했습니다.
 
-서버 쪽 처리 경로는 사용자가 직접 파일을 고를 때와 같습니다. 다만 "파일 선택 → 다운로드 목록에 `signature.sig` 저장"이라는 사용자 조작 자체는 **실행하지 않았으므로**, 아래 수동 검증 절차로 확인이 필요합니다.
+- T08은 이후 A의 실제 `<form>`에 `sample.txt`를 넣고 제출하는 것도 확인했습니다(`08-sign-request.jpg`, 서버 200).
+
+서버 쪽 처리 경로는 사용자가 직접 파일을 고를 때와 같습니다. 다만 내장 브라우저는 받은 파일을 디스크에 저장하지 않아서, **"다운로드 목록에 `signature.sig` 저장" 화면은 캡처하지 못했습니다(NOT RUN)**. 아래 수동 검증 절차로 확인이 필요합니다.
 
 ### 추가 실제 환경 검사
 
@@ -96,13 +98,13 @@ $ .venv/bin/python -m pytest -q
 | 파일 | 내용 | 상태 |
 |---|---|---|
 | `01-keycloak-clients.jpg` | 관리 콘솔 signhub 클라이언트 목록 (sign-service, verify-service) | 있음 |
-| `02-login.png` | 최초 로그인 화면 | 없음 — 같은 화면이 `06-relogin.jpg`에 있음 |
+| `02-login.jpg` | A 접속 시 Keycloak 로그인 화면 | 있음 |
 | `03-sign-authenticated.jpg` | 서비스 A 인증 완료 | 있음 |
 | `04-verify-sso.jpg` | SSO로 들어간 서비스 B | 있음 |
 | `05-logout.jpg` | 로그아웃 완료 화면 | 있음 |
 | `06-relogin.jpg` | 로그아웃 후 B 재접근 시 로그인 요구 | 있음 |
-| `07-new-session.png` | 시크릿 창 재인증 | 없음 (NOT RUN) |
-| `08-sign-download.png` | 서명 파일 다운로드 | 없음 (NOT RUN) |
+| `07-new-session.jpg` | Chrome 시크릿 창에서 B 접근 시 로그인 요구 | 있음 |
+| `08-sign-request.jpg` | 문서(`sample.txt`)를 고른 서명 폼 (제출 결과 200) | 있음 — 다운로드 목록 화면은 없음 |
 | `09-valid.jpg` | 검증 성공 | 있음 |
 | `10-invalid.jpg` | 변조 문서 검증 실패 | 있음 |
 | `11-invalid-signature.jpg` | 변조 서명 검증 실패 | 있음 |
@@ -111,12 +113,10 @@ $ .venv/bin/python -m pytest -q
 
 ## 4. 사용자 수동 검증 절차 (미실행 항목)
 
-일반 Chrome 등에서 직접 진행하세요.
+일반 Chrome에서 직접 진행하세요.
 
-1. **T06 / 07-new-session**: 시크릿 창을 새로 열고 http://localhost:5002 접속 → Keycloak 로그인 화면인지 확인 후 캡처.
-2. **T08 / 08-sign-download**: 서비스 A에서 실제 파일을 선택해 "전자서명 생성 및 다운로드" → 다운로드 목록에 `signature.sig`가 생기고 크기가 256바이트인지 확인 후 캡처.
-3. **T09~T11 (파일 선택 UI)**: 받은 `signature.sig`와 원본/수정본 문서를 B에서 직접 골라 검증 결과 확인.
-4. **02-login**: 새 브라우저로 http://localhost:5001 첫 접속 화면 캡처.
+1. **다운로드 확인 (T08)**: 서비스 A에서 실제 파일을 골라 "전자서명 생성 및 다운로드" → 다운로드 목록에 `signature.sig`(256바이트)가 생기는지 확인하고 캡처.
+2. **파일 선택 UI (T09~T11)**: 받은 `signature.sig`와 원본·수정본 문서를 B에서 직접 골라 검증 결과 확인.
 
 ## 5. 발견한 제한 사항
 
